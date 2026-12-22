@@ -24,6 +24,7 @@ public class PolyTestClient {
   private Screen current;
   private int age;
   private int played;
+  private int waiting;
 
   public PolyTestClient() {
     if (Boolean.getBoolean("polytest.client")) {
@@ -34,10 +35,14 @@ public class PolyTestClient {
   private void tick() {
     Minecraft mc = Minecraft.getInstance();
     if (mc.player == null) {
+      if (++this.waiting > 2400) {
+        PolyTest.LOG.error("POLYTEST CLIENT jamais connecté, écran {}", mc.gui.screen());
+        mc.stop();
+      }
       return;
     }
     this.played++;
-    if (this.played == 520 + 40) {
+    if (this.played == 540) {
       mc.gui.setScreen(new InventoryScreen(mc.player));
     }
     if (this.played > 1700) {

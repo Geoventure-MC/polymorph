@@ -388,14 +388,20 @@ public class PolyTest {
     BlockPos pos = real.blockPosition().above(6);
     switch (this.scene) {
       case 200 -> {
+        // ContainerLevelAccess.NULL ne calcule aucun resultat : il faut un vrai etabli
+        world.setBlockAndUpdate(pos, Blocks.CRAFTING_TABLE.defaultBlockState());
         real.openMenu(new SimpleMenuProvider((i, inv, p) -> new CraftingMenu(i, inv,
-            ContainerLevelAccess.NULL), Component.literal("Etabli")));
+            ContainerLevelAccess.create(world, pos)), Component.literal("Etabli")));
         real.containerMenu.getSlot(1).set(of(Items.DIRT, 10));
         real.containerMenu.getSlot(2).set(of(Items.STICK, 10));
       }
       case 500 -> {
         real.closeContainer();
         real.getInventory().clearContent();
+        world.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+      }
+      // le client ouvre son inventaire vers 540, comme un joueur qui pose ensuite ses objets
+      case 565 -> {
         real.inventoryMenu.getSlot(1).set(of(Items.DIRT, 10));
         real.inventoryMenu.getSlot(2).set(of(Items.STICK, 10));
         LOG.info("POLYTEST SCENE inventaire");
