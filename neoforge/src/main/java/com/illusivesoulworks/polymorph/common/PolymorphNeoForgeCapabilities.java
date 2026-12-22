@@ -17,20 +17,20 @@
 
 package com.illusivesoulworks.polymorph.common;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.neoforged.neoforge.attachment.IAttachmentSerializer;
 import com.illusivesoulworks.polymorph.api.PolymorphApi;
 import com.illusivesoulworks.polymorph.api.common.capability.IBlockEntityRecipeData;
 import com.illusivesoulworks.polymorph.api.common.capability.IRecipeData;
 import com.illusivesoulworks.polymorph.common.capability.PlayerRecipeData;
 import java.util.function.Supplier;
 import javax.annotation.Nonnull;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
-import net.neoforged.neoforge.common.util.INBTSerializable;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
@@ -41,14 +41,15 @@ public class PolymorphNeoForgeCapabilities {
 
   public static final Supplier<AttachmentType<RecipeDataAttachment>> RECIPE_DATA =
       ATTACHMENT_TYPES.register(
-          "recipe_data", () -> AttachmentType.serializable(RecipeDataAttachment::new).build()
+          "recipe_data", () -> AttachmentType.builder(RecipeDataAttachment::new)
+              .serialize(new Serializer()).build()
       );
 
   public static void setup(IEventBus eventBus) {
     ATTACHMENT_TYPES.register(eventBus);
   }
 
-  public static class RecipeDataAttachment implements INBTSerializable<CompoundTag> {
+  public static class RecipeDataAttachment {
 
     private IRecipeData<?> recipeData;
 
@@ -69,22 +70,24 @@ public class PolymorphNeoForgeCapabilities {
     public IRecipeData<?> getRecipeData() {
       return this.recipeData;
     }
+  }
 
+  private static class Serializer implements IAttachmentSerializer<RecipeDataAttachment> {
+
+    @Nonnull
     @Override
-    public CompoundTag serializeNBT(@Nonnull HolderLookup.Provider provider) {
+    public RecipeDataAttachment read(@Nonnull IAttachmentHolder holder, @Nonnull ValueInput input) {
+      RecipeDataAttachment attachment = new RecipeDataAttachment(holder);
 
-      if (this.recipeData != null) {
-        return this.recipeData.writeNBT(provider);
+      if (attachment.recipeData != null) {
+        attachment.recipeData.load(input);
       }
-      return null;
+      return attachment;
     }
 
     @Override
-    public void deserializeNBT(@Nonnull HolderLookup.Provider provider, @Nonnull CompoundTag nbt) {
-
-      if (this.recipeData != null) {
-        this.recipeData.readNBT(provider, nbt);
-      }
+    public boolean write(@Nonnull RecipeDataAttachment attachment, @Nonnull ValueOutput output) {
+      return attachment.recipeData != null && attachment.recipeData.save(output);
     }
   }
 }

@@ -2,14 +2,11 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.illusivesoulworks.polymorph.mixin.core",
-  "compatibilityLevel": "JAVA_17",
+  "compatibilityLevel": "JAVA_25",
   "mixins": [
     "AccessorAbstractFurnaceBlockEntity",
     "AccessorCrafterMenu",
-    "AccessorCraftingMenu",
-    "AccessorInventoryMenu",
-    "AccessorSmithingTransformRecipe",
-    "AccessorSmithingTrimRecipe",
+    "MixinAbstractCraftingMenu",
     "MixinCrafterMenu",
     "MixinCraftingMenu",
     "MixinLevelChunk",
@@ -17,6 +14,7 @@
     "MixinPolymorphWidgets",
     "MixinRecipeCache",
     "MixinRecipeManager",
+    "MixinResultSlot",
     "MixinServerLevel",
     "MixinSmithingMenu"
   ],
@@ -24,8 +22,8 @@
     "defaultRequire": 1,
     "maxShiftBy": 3
   },
-  "refmap": "${mod_id}.refmap.json",
   "client": [
+    "AccessorAbstractContainerScreen",
     "AccessorSmithingScreen"
   ]
 }

@@ -7,15 +7,15 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferContext;
 import mezz.jei.api.recipe.transfer.IRecipeTransferListener;
 import mezz.jei.api.recipe.transfer.RecipeTransferResult;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 @JeiPlugin
 public final class PolymorphJeiPlugin implements IModPlugin {
 
   @Override
-  public ResourceLocation getPluginUid() {
-    return ResourceLocation.fromNamespaceAndPath("polymorph", "recipe_transfer");
+  public Identifier getPluginUid() {
+    return Identifier.fromNamespaceAndPath("polymorph", "recipe_transfer");
   }
 
   @Override
@@ -31,7 +31,7 @@ public final class PolymorphJeiPlugin implements IModPlugin {
         RecipeTransferResult result) {
       if (result == RecipeTransferResult.SUCCESS &&
           context.getRecipe() instanceof RecipeHolder<?> recipeHolder) {
-        RecipeTransfer.selectRecipe(recipeHolder.id());
+        RecipeTransfer.selectRecipe(recipeHolder.id().identifier());
       }
     }
   }

@@ -1,5 +1,6 @@
 package com.illusivesoulworks.polymorph.common.capability;
 
+import com.illusivesoulworks.polymorph.common.util.ServerRecipes;
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.List;
@@ -45,7 +46,7 @@ public class RecipeCache {
   }
 
   private void validateRecipeManager(Level level) {
-    RecipeManager recipeManager = level.getRecipeManager();
+    RecipeManager recipeManager = ServerRecipes.getManager(level);
 
     if (recipeManager != this.cachedRecipeManager.get()) {
       this.cachedRecipeManager = new WeakReference<>(recipeManager);
@@ -57,7 +58,7 @@ public class RecipeCache {
                                                                                      RecipeType<T> recipeType,
                                                                                      I recipeInput) {
     List<RecipeHolder<T>> list =
-        level.getRecipeManager().getRecipesFor(recipeType, recipeInput, level);
+        ServerRecipes.getMatching(recipeType, recipeInput, level);
     this.insert(recipeInput, list);
     return list;
   }

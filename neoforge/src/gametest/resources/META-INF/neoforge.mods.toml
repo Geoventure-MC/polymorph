@@ -1,0 +1,8 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "LGPL-3.0-or-later"
+[[mods]]
+    modId = "polytest"
+    version = "1.0.0"
+    displayName = "Tests Polymorph 26.3"
+    description = "Tests du portage, jamais livrés."

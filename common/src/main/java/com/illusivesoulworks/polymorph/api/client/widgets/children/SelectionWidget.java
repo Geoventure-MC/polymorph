@@ -17,9 +17,9 @@
 
 package com.illusivesoulworks.polymorph.api.client.widgets.children;
 
+import net.minecraft.client.input.MouseButtonEvent;
 import com.illusivesoulworks.polymorph.api.common.base.IRecipePair;
 import com.illusivesoulworks.polymorph.platform.Services;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.datafixers.util.Pair;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,16 +27,16 @@ import java.util.Set;
 import java.util.function.Consumer;
 import javax.annotation.Nonnull;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class SelectionWidget implements Renderable, GuiEventListener {
 
-  private final Consumer<ResourceLocation> onSelect;
+  private final Consumer<Identifier> onSelect;
   private final AbstractContainerScreen<?> containerScreen;
   private final List<OutputWidget> outputWidgets = new ArrayList<>();
   private final Pair<WidgetSprites, WidgetSprites> sprites;
@@ -52,7 +52,7 @@ public class SelectionWidget implements Renderable, GuiEventListener {
 
   public SelectionWidget(int x, int y, int xOffset, int yOffset,
                          Pair<WidgetSprites, WidgetSprites> sprites,
-                         Consumer<ResourceLocation> onSelect,
+                         Consumer<Identifier> onSelect,
                          AbstractContainerScreen<?> containerScreen) {
     this.setPosition(x, y);
     this.onSelect = onSelect;
@@ -73,7 +73,7 @@ public class SelectionWidget implements Renderable, GuiEventListener {
     this.yOffset = y;
   }
 
-  public void highlightButton(ResourceLocation resourceLocation) {
+  public void highlightButton(Identifier resourceLocation) {
     this.outputWidgets.forEach(
         widget -> widget.setHighlighted(widget.getResourceLocation().equals(resourceLocation)));
   }
@@ -114,20 +114,16 @@ public class SelectionWidget implements Renderable, GuiEventListener {
     return this.active;
   }
 
-  public void renderTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+  public void renderTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
     Minecraft mc = Minecraft.getInstance();
 
-    if (mc.screen != null && this.hoveredButton != null) {
-      PoseStack poseStack = guiGraphics.pose();
-      poseStack.pushPose();
-      poseStack.translate(0, 0, 501);
-      guiGraphics.renderTooltip(mc.font, this.hoveredButton.getOutput(), mouseX, mouseY);
-      poseStack.popPose();
+    if (mc.gui.screen() != null && this.hoveredButton != null) {
+      guiGraphics.setTooltipForNextFrame(mc.font, this.hoveredButton.getOutput(), mouseX, mouseY);
     }
   }
 
   @Override
-  public void render(@Nonnull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
+  public void extractRenderState(@Nonnull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
 
     if (this.isActive()) {
       int x = Services.CLIENT_PLATFORM.getScreenLeft(this.containerScreen) + this.xOffset;
@@ -140,7 +136,7 @@ public class SelectionWidget implements Renderable, GuiEventListener {
       }
       this.hoveredButton = null;
       this.outputWidgets.forEach(button -> {
-        button.render(guiGraphics, mouseX, mouseY, partialTicks);
+        button.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
 
         if (button.visible && button.isHoveredOrFocused()) {
           this.hoveredButton = button;
@@ -151,13 +147,13 @@ public class SelectionWidget implements Renderable, GuiEventListener {
   }
 
   @Override
-  public boolean mouseClicked(double mouseX, double mouseY, int button) {
+  public boolean mouseClicked(@Nonnull MouseButtonEvent event, boolean doubleClick) {
 
     if (this.isActive()) {
 
       for (OutputWidget widget : this.outputWidgets) {
 
-        if (widget.mouseClicked(mouseX, mouseY, button)) {
+        if (widget.mouseClicked(event, doubleClick)) {
           onSelect.accept(widget.getResourceLocation());
           return true;
         }

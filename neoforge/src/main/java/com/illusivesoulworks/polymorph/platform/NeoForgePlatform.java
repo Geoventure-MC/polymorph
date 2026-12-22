@@ -17,6 +17,7 @@
 
 package com.illusivesoulworks.polymorph.platform;
 
+import com.illusivesoulworks.polymorph.api.PolymorphApi;
 import com.illusivesoulworks.polymorph.api.common.base.IPolymorphNetwork;
 import com.illusivesoulworks.polymorph.api.common.capability.IBlockEntityRecipeData;
 import com.illusivesoulworks.polymorph.api.common.capability.IPlayerRecipeData;
@@ -54,7 +55,7 @@ public class NeoForgePlatform implements IPlatform {
 
   @Override
   public boolean isModFileLoaded(String id) {
-    return FMLLoader.getLoadingModList().getModFileById(id) != null;
+    return FMLLoader.getCurrent().getLoadingModList().getModFileById(id) != null;
   }
 
   @Override
@@ -82,6 +83,11 @@ public class NeoForgePlatform implements IPlatform {
 
   @Override
   public IBlockEntityRecipeData getRecipeData(BlockEntity blockEntity) {
+    // Do not attach anything to the block entities that Polymorph does not handle
+    if (!blockEntity.hasData(PolymorphNeoForgeCapabilities.RECIPE_DATA.get()) &&
+        PolymorphApi.getInstance().createBlockEntityRecipeData(blockEntity) == null) {
+      return null;
+    }
     return (IBlockEntityRecipeData) blockEntity.getData(
         PolymorphNeoForgeCapabilities.RECIPE_DATA.get()).getRecipeData();
   }

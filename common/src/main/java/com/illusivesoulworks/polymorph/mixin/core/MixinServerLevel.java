@@ -1,72 +1,58 @@
+/*
+ * Copyright (C) 2020-2022 Illusive Soulworks
+ *
+ * Polymorph is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * any later version.
+ *
+ * Polymorph is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with Polymorph.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package com.illusivesoulworks.polymorph.mixin.core;
 
 import com.illusivesoulworks.polymorph.api.common.base.IRecipeContext;
-import java.util.function.Supplier;
-import javax.annotation.Nonnull;
+import com.illusivesoulworks.polymorph.common.util.ServerRecipes;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.item.crafting.RecipeManager;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.storage.WritableLevelData;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerLevel.class)
-public abstract class MixinServerLevel extends Level {
+public abstract class MixinServerLevel {
 
-  protected MixinServerLevel(WritableLevelData $$0,
-                             ResourceKey<Level> $$1,
-                             RegistryAccess $$2,
-                             Holder<DimensionType> $$3,
-                             Supplier<ProfilerFiller> $$4,
-                             boolean $$5, boolean $$6, long $$7, int $$8) {
-    super($$0, $$1, $$2, $$3, $$4, $$5, $$6, $$7, $$8);
-  }
-
-  @Inject(
+  @WrapOperation(
       at = @At(
           value = "INVOKE",
-          target = "net/minecraft/world/level/block/state/BlockState.tick(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V"
+          target = "Lnet/minecraft/world/level/block/state/BlockState;tick(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V"
       ),
-      method = "tickBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;)V"
+      method = "tickBlock"
   )
-  private void polymorph$preTickBlock(BlockPos pos, Block block, CallbackInfo ci) {
+  private void polymorph$tickBlock(BlockState state, ServerLevel level, BlockPos pos,
+                                   RandomSource random, Operation<Void> original) {
+    BlockEntity blockEntity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
 
-    if (this.getRecipeManager() instanceof IRecipeContext recipeContext) {
-      BlockEntity blockEntity = this.getBlockEntity(pos);
+    if (blockEntity != null && ServerRecipes.getManager(level) instanceof IRecipeContext context) {
+      context.polymorph$setContext(blockEntity);
 
-      if (blockEntity != null) {
-        recipeContext.polymorph$setContext(blockEntity);
+      try {
+        original.call(state, level, pos, random);
+      } finally {
+        context.polymorph$setContext(null);
       }
+    } else {
+      original.call(state, level, pos, random);
     }
   }
-
-  @Inject(
-      at = @At(
-          value = "INVOKE",
-          target = "net/minecraft/world/level/block/state/BlockState.tick(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V",
-          shift = At.Shift.AFTER
-      ),
-      method = "tickBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;)V"
-  )
-  private void polymorph$postTickBlock(BlockPos pos, Block block, CallbackInfo ci) {
-
-    if (this.getRecipeManager() instanceof IRecipeContext recipeContext) {
-      recipeContext.polymorph$setContext(null);
-    }
-  }
-
-  @Nonnull
-  @Shadow
-  public abstract RecipeManager getRecipeManager();
 }

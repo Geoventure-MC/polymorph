@@ -17,13 +17,13 @@
 
 package com.illusivesoulworks.polymorph.api.common.capability;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.illusivesoulworks.polymorph.api.common.base.IRecipePair;
 import java.util.Collection;
 import java.util.List;
 import java.util.SortedSet;
 import javax.annotation.Nonnull;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -60,8 +60,8 @@ public interface IRecipeData<E> {
 
   E getOwner();
 
-  @Nonnull
-  CompoundTag writeNBT(HolderLookup.Provider provider);
+  /** Writes the selected recipe, returns false if there is nothing to save. */
+  boolean save(ValueOutput output);
 
-  void readNBT(HolderLookup.Provider provider, CompoundTag compound);
+  void load(ValueInput input);
 }

@@ -1,5 +1,6 @@
 package com.illusivesoulworks.polymorph.common;
 
+import com.illusivesoulworks.polymorph.common.util.ServerRecipes;
 import com.illusivesoulworks.polymorph.api.PolymorphApi;
 import com.illusivesoulworks.polymorph.api.common.base.IPolymorphRecipeManager;
 import com.illusivesoulworks.polymorph.api.common.capability.IPlayerRecipeData;
@@ -42,6 +43,6 @@ public class PolymorphRecipeManager implements IPolymorphRecipeManager {
     if (recipeData != null) {
       return Optional.ofNullable(recipeData.getRecipe(type, inventory, level, recipes));
     }
-    return level.getRecipeManager().getRecipesFor(type, inventory, level).stream().findFirst();
+    return ServerRecipes.getMatching(type, inventory, level).stream().findFirst();
   }
 }

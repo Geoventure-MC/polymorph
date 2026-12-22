@@ -43,8 +43,8 @@ public class ClientEventsListener {
   @SubscribeEvent
   public void mouseClick(ScreenEvent.MouseButtonPressed.Pre evt) {
 
-    if (PolymorphClientEvents.mouseClick(evt.getScreen(), evt.getMouseX(), evt.getMouseY(),
-        evt.getButton())) {
+    if (PolymorphClientEvents.mouseClick(evt.getScreen(), evt.getMouseButtonEvent(),
+        evt.isDoubleClick())) {
       evt.setCanceled(true);
     }
   }

@@ -1,4 +1,4 @@
 {
     "commands.polymorph.conflicts.starting": "Procurando por conflito de receitas...",
-    "commands.polymorph.conflicts.success": "Encontrado %d potenciais conflitos. Verifique logs/conflicts.log para mais detalhes."
+    "commands.polymorph.conflicts.success": "Encontrado %d potenciais conflitos. Verifique logs/polymorph-conflicts.log para mais detalhes."
 }

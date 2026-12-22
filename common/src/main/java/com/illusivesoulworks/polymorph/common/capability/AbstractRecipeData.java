@@ -17,6 +17,9 @@
 
 package com.illusivesoulworks.polymorph.common.capability;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import com.illusivesoulworks.polymorph.common.util.ServerRecipes;
 import com.illusivesoulworks.polymorph.api.PolymorphApi;
 import com.illusivesoulworks.polymorph.api.common.base.IRecipePair;
 import com.illusivesoulworks.polymorph.api.common.capability.IRecipeData;
@@ -33,13 +36,9 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.UUID;
 import javax.annotation.Nonnull;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeInput;
@@ -55,7 +54,7 @@ public abstract class AbstractRecipeData<E> implements IRecipeData<E> {
   private final Map<UUID, ServerPlayer> listeners;
 
   private RecipeHolder<?> selectedRecipe;
-  private ResourceLocation loadedRecipe;
+  private Identifier loadedRecipe;
 
   public AbstractRecipeData(E owner) {
     this.recipesList = new TreeSet<>();
@@ -74,25 +73,27 @@ public abstract class AbstractRecipeData<E> implements IRecipeData<E> {
       this.updateRecipesList(new TreeSet<>());
       return null;
     }
-    RegistryAccess registryAccess = level.registryAccess();
 
     if (this.loadedRecipe != null && this.getSelectedRecipe() == null) {
-      level.getRecipeManager().byKey(this.loadedRecipe).ifPresent(this::setSelectedRecipe);
+      ServerRecipes.byId(level, this.loadedRecipe).ifPresent(this::setSelectedRecipe);
     }
     this.loadedRecipe = null;
+
+    // No conflict: nothing to choose, and nothing to build for every tick of every furnace
+    if (recipes.size() == 1 && this.getListeners().isEmpty()) {
+      RecipeHolder<T> only = recipes.getFirst();
+      this.setSelectedRecipe(only);
+      this.updateRecipesList(new TreeSet<>());
+      return only;
+    }
     RecipeHolder<T> firstResult = null;
     RecipeHolder<T> selected = null;
     SortedSet<IRecipePair> recipesList = new TreeSet<>();
 
     for (RecipeHolder<T> entry : recipes) {
       T recipe = entry.value();
-      ResourceLocation id = entry.id();
-      ItemStack output = recipe.getResultItem(registryAccess);
-
-      // noinspection ConstantConditions
-      if (output == null || output.isEmpty() || entry.value() instanceof CustomRecipe) {
-        output = recipe.assemble(recipeInput, registryAccess);
-      }
+      Identifier id = entry.id().identifier();
+      ItemStack output = recipe.assemble(recipeInput);
 
       if (output.isEmpty()) {
         continue;
@@ -104,7 +105,7 @@ public abstract class AbstractRecipeData<E> implements IRecipeData<E> {
       boolean flag = false;
 
       if (selected == null && this.getSelectedRecipe() != null &&
-          this.getSelectedRecipe().id().equals(id)) {
+          this.getSelectedRecipe().id().equals(entry.id())) {
         selected = entry;
         flag = true;
       }
@@ -181,9 +182,9 @@ public abstract class AbstractRecipeData<E> implements IRecipeData<E> {
 
   @Override
   public void sendRecipesListToListeners() {
-    ResourceLocation resourceLocation =
-        this.getSelectedRecipe() != null ? this.getSelectedRecipe().id() : null;
-    Pair<SortedSet<IRecipePair>, ResourceLocation> packetData =
+    Identifier resourceLocation =
+        this.getSelectedRecipe() != null ? this.getSelectedRecipe().id().identifier() : null;
+    Pair<SortedSet<IRecipePair>, Identifier> packetData =
         new Pair<>(this.getRecipesList(), resourceLocation);
 
     for (ServerPlayer listener : this.getListeners()) {
@@ -193,21 +194,21 @@ public abstract class AbstractRecipeData<E> implements IRecipeData<E> {
   }
 
   @Override
-  public void readNBT(HolderLookup.Provider provider, CompoundTag compoundTag) {
-
-    if (compoundTag.contains("SelectedRecipe")) {
-      this.loadedRecipe = ResourceLocation.tryParse(compoundTag.getString("SelectedRecipe"));
-    }
+  public void load(ValueInput input) {
+    input.getString("SelectedRecipe").map(Identifier::tryParse)
+        .ifPresent(id -> this.loadedRecipe = id);
   }
 
-  @Nonnull
   @Override
-  public CompoundTag writeNBT(HolderLookup.Provider provider) {
-    CompoundTag nbt = new CompoundTag();
+  public boolean save(ValueOutput output) {
 
     if (this.selectedRecipe != null) {
-      nbt.putString("SelectedRecipe", this.selectedRecipe.id().toString());
+      output.putString("SelectedRecipe", this.selectedRecipe.id().identifier().toString());
+      return true;
+    } else if (this.loadedRecipe != null) {
+      output.putString("SelectedRecipe", this.loadedRecipe.toString());
+      return true;
     }
-    return nbt;
+    return false;
   }
 }

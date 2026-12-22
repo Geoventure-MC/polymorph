@@ -50,7 +50,5 @@ plugins {
 }
 
 rootProject.name = "${mod_id}"
-include("common")
-include("fabric")
-include("forge")
+// Portage 26.3 : NeoForge seulement, les sources communes sont compilées par le projet neoforge.
 include("neoforge")

@@ -17,22 +17,16 @@
 
 package com.illusivesoulworks.polymorph.mixin.core;
 
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.CraftingContainer;
-import net.minecraft.world.inventory.CraftingMenu;
-import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(CraftingMenu.class)
-public interface AccessorCraftingMenu {
+@Mixin(AbstractContainerScreen.class)
+public interface AccessorAbstractContainerScreen {
 
-  @Accessor
-  CraftingContainer getCraftSlots();
+  @Accessor("leftPos")
+  int polymorph$getLeftPos();
 
-  @Accessor
-  ResultContainer getResultSlots();
-
-  @Accessor
-  Player getPlayer();
+  @Accessor("topPos")
+  int polymorph$getTopPos();
 }

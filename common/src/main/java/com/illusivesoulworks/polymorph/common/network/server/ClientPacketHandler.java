@@ -42,8 +42,6 @@ public class ClientPacketHandler {
 
       if (recipeData != null) {
         recipeData.setRecipesList(sort(packet.recipeList().orElse(new HashSet<>())));
-        packet.selected().flatMap(resourceLocation -> clientPlayerEntity.level().getRecipeManager()
-            .byKey(resourceLocation)).ifPresent(recipeData::setSelectedRecipe);
       }
     }
   }
@@ -79,7 +77,7 @@ public class ClientPacketHandler {
   public static void handle(SPacketUpdatePreview unused) {
     Minecraft mc = Minecraft.getInstance();
 
-    if (mc.screen instanceof SmithingScreen smithingScreen) {
+    if (mc.gui.screen() instanceof SmithingScreen smithingScreen) {
       ((AccessorSmithingScreen) smithingScreen).callUpdateArmorStandPreview(
           smithingScreen.getMenu().getSlot(3).getItem());
     }

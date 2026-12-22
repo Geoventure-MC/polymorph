@@ -46,8 +46,25 @@ public class MixinRecipeManager implements IRecipeContext {
       at = @At("HEAD"),
       method = "getRecipeFor(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/crafting/RecipeHolder;)Ljava/util/Optional;",
       cancellable = true)
-  private <I extends RecipeInput, T extends Recipe<I>> void polymorph$getRecipe(
+  private <I extends RecipeInput, T extends Recipe<I>> void polymorph$getHintedRecipe(
       RecipeType<T> recipeType, I inventory, Level level, @Nullable RecipeHolder<T> recipeHolder,
+      CallbackInfoReturnable<Optional<RecipeHolder<T>>> cb) {
+    this.polymorph$select(recipeType, inventory, level, cb);
+  }
+
+  @Inject(
+      at = @At("HEAD"),
+      method = "getRecipeFor(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;",
+      cancellable = true)
+  private <I extends RecipeInput, T extends Recipe<I>> void polymorph$getRecipe(
+      RecipeType<T> recipeType, I inventory, Level level,
+      CallbackInfoReturnable<Optional<RecipeHolder<T>>> cb) {
+    this.polymorph$select(recipeType, inventory, level, cb);
+  }
+
+  @Unique
+  private <I extends RecipeInput, T extends Recipe<I>> void polymorph$select(
+      RecipeType<T> recipeType, I inventory, Level level,
       CallbackInfoReturnable<Optional<RecipeHolder<T>>> cb) {
 
     if (this.polymorph$getContext() instanceof BlockEntity blockEntity) {

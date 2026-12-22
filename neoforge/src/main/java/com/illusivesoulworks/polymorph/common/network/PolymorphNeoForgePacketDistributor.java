@@ -17,6 +17,7 @@
 
 package com.illusivesoulworks.polymorph.common.network;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.illusivesoulworks.polymorph.api.common.base.IPolymorphNetwork;
 import com.illusivesoulworks.polymorph.api.common.base.IRecipePair;
 import com.illusivesoulworks.polymorph.common.network.client.CPacketBlockEntityListener;
@@ -28,20 +29,20 @@ import com.illusivesoulworks.polymorph.common.network.server.SPacketUpdatePrevie
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.SortedSet;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public class PolymorphNeoForgePacketDistributor implements IPolymorphNetwork {
 
   @Override
-  public void sendPlayerRecipeSelectionC2S(ResourceLocation resourceLocation) {
-    PacketDistributor.sendToServer(new CPacketPlayerRecipeSelection(resourceLocation));
+  public void sendPlayerRecipeSelectionC2S(Identifier resourceLocation) {
+    ClientPacketDistributor.sendToServer(new CPacketPlayerRecipeSelection(resourceLocation));
   }
 
   @Override
-  public void sendPersistentRecipeSelectionC2S(ResourceLocation resourceLocation) {
-    PacketDistributor.sendToServer(new CPacketPersistentRecipeSelection(resourceLocation));
+  public void sendPersistentRecipeSelectionC2S(Identifier resourceLocation) {
+    ClientPacketDistributor.sendToServer(new CPacketPersistentRecipeSelection(resourceLocation));
   }
 
   @Override
@@ -56,7 +57,7 @@ public class PolymorphNeoForgePacketDistributor implements IPolymorphNetwork {
 
   @Override
   public void sendRecipesListS2C(ServerPlayer player, SortedSet<IRecipePair> recipesList,
-                                 ResourceLocation selected) {
+                                 Identifier selected) {
     HashSet<IRecipePair> set = null;
 
     if (recipesList != null) {
@@ -68,7 +69,7 @@ public class PolymorphNeoForgePacketDistributor implements IPolymorphNetwork {
 
   @Override
   public void sendPlayerSyncS2C(ServerPlayer player, SortedSet<IRecipePair> recipesList,
-                                ResourceLocation selected) {
+                                Identifier selected) {
     HashSet<IRecipePair> set = null;
 
     if (recipesList != null) {
@@ -80,7 +81,7 @@ public class PolymorphNeoForgePacketDistributor implements IPolymorphNetwork {
 
   @Override
   public void sendBlockEntityListenerC2S(boolean add) {
-    PacketDistributor.sendToServer(new CPacketBlockEntityListener(add));
+    ClientPacketDistributor.sendToServer(new CPacketBlockEntityListener(add));
   }
 
   @Override

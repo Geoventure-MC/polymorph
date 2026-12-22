@@ -1,4 +1,4 @@
 {
   "commands.polymorph.conflicts.starting": "Пошук конфліктів рецептів...",
-  "commands.polymorph.conflicts.success": "Знайдено %d потенційних конфліктів. Перевірте logs/conflicts.log для отримання додаткової інформації."
+  "commands.polymorph.conflicts.success": "Знайдено %d потенційних конфліктів. Перевірте logs/polymorph-conflicts.log для отримання додаткової інформації."
 }

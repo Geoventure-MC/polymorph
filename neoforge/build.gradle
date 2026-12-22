@@ -1,107 +1,85 @@
-import net.darkhax.curseforgegradle.TaskPublishCurseForge
-
 plugins {
-    id 'multiloader-loader'
-    id 'net.neoforged.gradle.userdev' version '7.0.145'
-    id 'com.modrinth.minotaur' version '2.+'
-    id 'net.darkhax.curseforgegradle' version '1.1.26'
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.150'
 }
 
-// Automatically enable neoforge AccessTransformers if the file exists
-// This location is hardcoded in FML and can not be changed.
-// https://github.com/neoforged/FancyModLoader/blob/a952595eaaddd571fbc53f43847680b00894e0c1/loader/src/main/java/net/neoforged/fml/loading/moddiscovery/ModFile.java#L118
-def at = file('src/main/resources/META-INF/accesstransformer.cfg')
-if (at.exists()) {
-    minecraft.accessTransformers.file at
-}
-runs {
-    configureEach {
-        modSource project.sourceSets.main
-    }
-    client {
-        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-    }
-    server {
-        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        programArgument '--nogui'
-    }
-
-    gameTestServer {
-        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-    }
-
-    data {
-        programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
-    }
+base {
+    archivesName = "${mod_id}-neoforge"
 }
 
-subsystems {
-    parchment {
-        minecraftVersion = "${parchment_mc}"
-        mappingsVersion = "${parchment_version}"
-    }
-}
-
-sourceSets.main.resources { srcDir 'src/generated/resources' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
 
 repositories {
-    maven {
-        name = "Shadows' Mods Maven"
-        url = "https://maven.shadowsoffire.dev/releases"
+    maven { url = 'https://modmaven.dev/' }
+}
+
+sourceSets.main {
+    java.srcDir rootProject.file('common/src/main/java')
+    resources.srcDir rootProject.file('common/src/main/resources')
+}
+
+sourceSets {
+    // Tests du portage 26.3 : jamais empaquetés dans le mod.
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
+neoForge {
+    version = neoforge_version
+    runs {
+        client {
+            client()
+            // Tests pilotés : -PpolytestServer=hôte:port
+            if (project.hasProperty('polytestServer')) {
+                programArguments.addAll('--quickPlayMultiplayer', project.property('polytestServer').toString())
+                systemProperty 'polytest.client', 'true'
+            }
+        }
+        server { server() }
+    }
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+        polytest { sourceSet sourceSets.gametest }
     }
 }
 
 dependencies {
-    implementation "net.neoforged:neoforge:${neoforge_version}"
-
-    compileOnly "dev.shadowsoffire:FastWorkbench:${fastworkbench_version}"
-    compileOnly "dev.shadowsoffire:Placebo:${placebo_version}"
-    compileOnly "dev.emi:emi-xplat-mojmap:${emi_version}"
-    compileOnly "mezz.jei:jei-1.21.1-common-api:${jei_version}"
-    compileOnly "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
-//    runtimeOnly "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
 }
 
-tasks.register('publishCurseForge', TaskPublishCurseForge) {
-    apiToken = "${System.getenv('CURSEFORGE_KEY')}"
-    //debugMode = true
-    def projectId = "${cf_id}".toString()
-    def mainFile = upload(projectId, file("${project.buildDir}/libs/${archivesBaseName}-${version}.jar"))
-    mainFile.changelogType = 'markdown'
-    mainFile.changelog = file('../CHANGELOG_LATEST.md')
-    mainFile.releaseType = "${release_type}"
-    mainFile.withAdditionalFile(sourcesJar)
-    "${release_versions}".split(',').each {
-        mainFile.addGameVersion("${it}")
-    }
-    mainFile.addEnvironment("Client")
-    mainFile.addEnvironment("Server")
-    mainFile.addModLoader("NeoForge")
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xmaxerrs', '1000']
+}
 
-    doLast {
-
-        if (project.hasProperty('cf_page') && mainFile.curseFileId != null) {
-            project.ext.curse_link = "${cf_page}/files/${mainFile.curseFileId}"
-        }
+processResources {
+    def expandProps = [
+            'version'                : project.version,
+            'minecraft_version_range': minecraft_version_range,
+            'mod_name'               : mod_name,
+            'mod_author'             : mod_author,
+            'mod_id'                 : mod_id,
+            'license'                : license,
+            'issues_url'             : issues_url,
+            'sources_url'            : sources_url,
+            'description'            : 'No more recipe conflicts! Adds an option to choose the crafting result if more than one is available.',
+            'neoforge_version_range' : neoforge_version_range,
+            'jei_version'            : jei_version
+    ]
+    inputs.properties(expandProps)
+    filesMatching(['pack.mcmeta', 'META-INF/neoforge.mods.toml', '*.mixins.json']) {
+        expand expandProps
     }
 }
 
-modrinth {
-    token = "${System.getenv('MODRINTH_KEY')}" ?: ""
-    //debugMode = true
-    projectId = "${modrinth_id}"
-    versionName = getArchivesBaseName() + "-" + getVersion()
-    versionType = "${release_type}"
-    changelog = file('../CHANGELOG_LATEST.md').text
-    uploadFile = file("${project.buildDir}/libs/${archivesBaseName}-${version}.jar")
-    additionalFiles = [sourcesJar]
-    gameVersions = "${release_versions}".split(",") as List<String>
-    loaders = ["neoforge"]
+tasks.withType(Jar).configureEach {
+    from(rootProject.files('LICENSE', 'COPYING', 'COPYING.LESSER'))
 }
 
-tasks.modrinth.doLast {
-
-    if (project.hasProperty('modrinth_page') && tasks.modrinth.newVersion != null) {
-        project.ext.modrinth_link = "${modrinth_page}/version/${tasks.modrinth.newVersion.id}"
-    }
+tasks.register('gametestJar', Jar) {
+    archiveClassifier = 'gametest'
+    from sourceSets.gametest.output
 }

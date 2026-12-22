@@ -21,7 +21,6 @@ import com.illusivesoulworks.polymorph.PolymorphConstants;
 import com.illusivesoulworks.polymorph.platform.Services;
 import com.illusivesoulworks.polymorph.server.wrapper.CraftingRecipeWrapper;
 import com.illusivesoulworks.polymorph.server.wrapper.RecipeWrapper;
-import com.illusivesoulworks.polymorph.server.wrapper.SmithingRecipeWrapper;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -42,7 +41,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.Recipe;
@@ -54,9 +53,8 @@ import net.minecraft.world.item.crafting.RecipeType;
 public class PolymorphCommands {
 
   public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-    final int opPermissionLevel = 2;
     LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("polymorph")
-        .requires(player -> player.hasPermission(opPermissionLevel));
+        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
     command.then(
         Commands.literal("conflicts").executes(context -> findConflicts(context.getSource())));
     dispatcher.register(command);
@@ -67,14 +65,14 @@ public class PolymorphCommands {
       source.sendSuccess(() -> Component.translatable("commands.polymorph.conflicts.starting"),
           true);
       ServerLevel world = source.getLevel();
-      RecipeManager recipeManager = world.getRecipeManager();
+      RecipeManager recipeManager = world.recipeAccess();
       List<String> output = new ArrayList<>();
       int count = 0;
       count += scanRecipes(RecipeType.CRAFTING, output, recipeManager, CraftingRecipeWrapper::new);
       count += scanRecipes(RecipeType.SMELTING, output, recipeManager, RecipeWrapper::new);
       count += scanRecipes(RecipeType.BLASTING, output, recipeManager, RecipeWrapper::new);
       count += scanRecipes(RecipeType.SMOKING, output, recipeManager, RecipeWrapper::new);
-      count += scanRecipes(RecipeType.SMITHING, output, recipeManager, SmithingRecipeWrapper::new);
+      count += scanRecipes(RecipeType.SMITHING, output, recipeManager, RecipeWrapper::new);
 
       if (count > 0) {
         try {
@@ -98,13 +96,13 @@ public class PolymorphCommands {
                                                                               RecipeManager pRecipeManager,
                                                                               Function<RecipeHolder<?>, RecipeWrapper> pFactory) {
     Collection<RecipeWrapper> recipes =
-        pRecipeManager.getAllRecipesFor(pType).stream().map(pFactory).toList();
-    List<Set<ResourceLocation>> conflicts = new ArrayList<>();
-    Set<ResourceLocation> skipped = new TreeSet<>();
-    Set<ResourceLocation> processed = new HashSet<>();
+        pRecipeManager.recipeMap().byType(pType).stream().map(pFactory).toList();
+    List<Set<Identifier>> conflicts = new ArrayList<>();
+    Set<Identifier> skipped = new TreeSet<>();
+    Set<Identifier> processed = new HashSet<>();
 
     for (RecipeWrapper recipe : recipes) {
-      ResourceLocation id = recipe.getId();
+      Identifier id = recipe.getId();
 
       if (processed.contains(id)) {
         continue;
@@ -115,7 +113,7 @@ public class PolymorphCommands {
         skipped.add(id);
         continue;
       }
-      Set<ResourceLocation> currentGroup = new TreeSet<>();
+      Set<Identifier> currentGroup = new TreeSet<>();
 
       for (RecipeWrapper otherRecipe : recipes) {
 
@@ -142,9 +140,9 @@ public class PolymorphCommands {
     pOutput.add("");
     int count = 1;
 
-    for (Set<ResourceLocation> conflict : conflicts) {
+    for (Set<Identifier> conflict : conflicts) {
       StringJoiner joiner = new StringJoiner(", ");
-      conflict.stream().map(ResourceLocation::toString).forEach(joiner::add);
+      conflict.stream().map(Identifier::toString).forEach(joiner::add);
       pOutput.add(count + ": " + joiner);
       pOutput.add("");
       count++;
@@ -153,7 +151,7 @@ public class PolymorphCommands {
     if (!skipped.isEmpty()) {
       pOutput.add("Skipped special recipes: ");
 
-      for (ResourceLocation resourceLocation : skipped) {
+      for (Identifier resourceLocation : skipped) {
         pOutput.add(resourceLocation.toString());
       }
       pOutput.add("");
